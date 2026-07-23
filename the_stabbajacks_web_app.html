@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Stabbajacks - Abyssal Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap');
+
+        body {
+            background-color: #0a0a0f;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            background-image: radial-gradient(circle at 50% 50%, #1a1025 0%, #0a0a0f 100%);
+            min-height: 100vh;
+        }
+
+        h1, h2, h3, .demonic-text {
+            font-family: 'Cinzel', serif;
+        }
+
+        .glow-purple {
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.4);
+        }
+
+        .text-glow {
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.8);
+        }
+        
+        .tier-5-glow {
+            text-shadow: 0 0 15px rgba(239, 68, 68, 0.9);
+            color: #fca5a5;
+        }
+
+        .dice-container {
+            perspective: 1000px;
+        }
+
+        .dice {
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .rolling {
+            animation: roll-animation 0.5s infinite linear;
+        }
+
+        @keyframes roll-animation {
+            0% { transform: rotateX(0deg) rotateY(0deg); }
+            100% { transform: rotateX(360deg) rotateY(360deg); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+
+        .cascade-shake {
+            animation: shake 0.4s ease-in-out infinite;
+        }
+
+        .log-entry {
+            border-left: 4px solid #a855f7;
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center py-10 px-4">
+
+    <div class="max-w-3xl w-full">
+        
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <h1 class="text-5xl md:text-6xl font-bold text-purple-400 text-glow mb-2 uppercase tracking-wider">The Stabbajacks</h1>
+            <p class="text-gray-400 italic">"Strike true, and pray the deep doesn't answer."</p>
+        </div>
+
+        <!-- Main Interaction Box -->
+        <div class="bg-gray-900 border border-purple-900 rounded-xl p-6 md:p-10 glow-purple relative overflow-hidden transition-all duration-500" id="mainBox">
+            
+            <div class="flex flex-col items-center z-10 relative">
+                
+                <!-- Tier Display -->
+                <div class="mb-6 flex flex-col items-center">
+                    <span class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Current Depth</span>
+                    <h2 class="text-3xl text-purple-300 font-bold demonic-text transition-colors duration-300" id="tierDisplay">Tier 1: Surface Madness</h2>
+                </div>
+
+                <!-- Dice Visuals -->
+                <div class="flex gap-8 mb-8 dice-container">
+                    <div class="w-24 h-24 bg-purple-900 border-2 border-purple-500 rounded-lg flex items-center justify-center text-4xl font-bold text-white shadow-[inset_0_0_20px_rgba(0,0,0,0.8)] dice" id="die1">
+                        10
+                    </div>
+                    <div class="w-24 h-24 bg-purple-900 border-2 border-purple-500 rounded-lg flex items-center justify-center text-4xl font-bold text-white shadow-[inset_0_0_20px_rgba(0,0,0,0.8)] dice" id="die2">
+                        10
+                    </div>
+                </div>
+
+                <!-- Equation & Math -->
+                <div class="text-2xl font-mono text-purple-200 mb-8 h-8 flex items-center justify-center w-full" id="equationDisplay">
+                    <!-- Populated by JS -->
+                </div>
+
+                <!-- Controls -->
+                <div class="flex gap-4 w-full md:w-auto">
+                    <button id="rollBtn" class="flex-1 md:flex-none bg-purple-700 hover:bg-purple-600 text-white font-bold py-4 px-8 rounded-lg text-xl transition-all shadow-[0_0_15px_rgba(168,85,247,0.5)] hover:shadow-[0_0_25px_rgba(168,85,247,0.8)] border border-purple-400 uppercase tracking-wide active:scale-95">
+                        Strike! (Roll 2d10)
+                    </button>
+                    <button id="missBtn" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold py-4 px-6 rounded-lg transition-all border border-gray-600 active:scale-95" title="Register a missed attack">
+                        Miss
+                    </button>
+                </div>
+
+            </div>
+            
+            <!-- Abyssal overlay effect -->
+            <div id="cascadeOverlay" class="absolute inset-0 bg-purple-600 opacity-0 pointer-events-none transition-opacity duration-300 mix-blend-overlay"></div>
+        </div>
+
+        <!-- Result / Output Log -->
+        <div class="mt-10">
+            <h3 class="text-xl text-purple-400 border-b border-purple-900 pb-2 mb-4 font-bold uppercase tracking-wider">The Void Whispers (History)</h3>
+            <div id="historyLog" class="space-y-4 flex flex-col-reverse">
+                <!-- Log entries go here -->
+                <p class="text-gray-600 italic text-sm text-center" id="emptyLogMsg">Awaiting the first strike...</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- THE LEXICON OF MADNESS ---
+        // Powered by Gemini AI for infinite, procedural D&D effects.
+        
+        let currentTier = 1;
+        let isRolling = false;
+        
+        const tierNames = [
+            "Tier 1: Surface Madness",
+            "Tier 2: The Deepening",
+            "Tier 3: Reality Tearing",
+            "Tier 4: Apocalyptic",
+            "Tier 5: GOD-TIER (The Prince)"
+        ];
+
+        const tierColors = [
+            "text-purple-300", // T1
+            "text-fuchsia-400", // T2
+            "text-pink-500", // T3
+            "text-red-500 text-glow", // T4
+            "tier-5-glow font-black tracking-widest" // T5
+        ];
+
+        async function generateEffectFromGemini(tier, d1, d2, multiplier) {
+            const apiKey = ""; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const tierGuidelines = {
+                1: "Power Level: Minor. Damage: 1d6 to 2d8. Effects: Minor conditions (Frightened, Blinded 1 turn), weird visual quirks, slight spatial warps, telepathic whispers.",
+                2: "Power Level: Moderate. Damage: 3d6 to 4d10. Effects: Severe conditions (Stunned, Paralyzed), strange physical mutations, summoning low CR abyssal creatures (dretches, abyssal baboons).",
+                3: "Power Level: High (Reality Tearing). Damage: 5d10 to 8d8. Effects: Banishment, localized gravity inversion, summoning mid-tier demons (Vrocks), time manipulation, mental fractures.",
+                4: "Power Level: Apocalyptic. Damage: 10d10 to 12d10. Effects: Massive AoE destruction, permanent reality alterations, permanent madness, instantly destroying structures.",
+                5: "Power Level: God-Tier (Demogorgon's Will). Damage: 10d100 or Instant Death. Effects: Free cast of Wish, permanent transformation into an abyssal champion, erasing a creature from the timeline."
+            };
+
+            const systemPrompt = `You are the chaotic wild magic engine for a D&D 5e weapon called 'The Stabbajacks' (twin daggers tied to Demogorgon, the two-headed Prince of Demons).
+Your job is to generate a single, highly creative, and mechanical D&D 5e effect sentence based on the requested Tier.
+Rules:
+- Keep it to 1 to 3 sentences maximum.
+- Include specific D&D mechanics (e.g., "DC 14 Wisdom saving throw", "3d8 psychic damage", "is Stunned for 1 minute").
+- Make it weird and unpredictable.
+- If the Roll includes a 1 have their be a chance that its a negative effect against the player
+- Do NOT use markdown formatting (no bolding, no asterisks). Just plain text.`;
+
+            const userPrompt = `The player rolled a ${d1} and a ${d2} (Multiplier: ${multiplier}) on Tier ${tier}.
+Generate a unique combat effect for this attack.
+Guidelines for this tier: ${tierGuidelines[tier]}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts[0].text) {
+                    return result.candidates[0].content.parts[0].text.trim();
+                } else {
+                    return "The abyss stutters. The target takes 1d10 psychic damage from the confusion.";
+                }
+            } catch (error) {
+                console.error("API Error:", error);
+                return "The weave recoils. The target takes 1d10 force damage.";
+            }
+        }
+
+        const rollBtn = document.getElementById('rollBtn');
+        const missBtn = document.getElementById('missBtn');
+        const die1El = document.getElementById('die1');
+        const die2El = document.getElementById('die2');
+        const equationDisplay = document.getElementById('equationDisplay');
+        const tierDisplay = document.getElementById('tierDisplay');
+        const historyLog = document.getElementById('historyLog');
+        const mainBox = document.getElementById('mainBox');
+        const emptyMsg = document.getElementById('emptyLogMsg');
+
+        function updateTierUI(tier) {
+            tierDisplay.textContent = tierNames[tier - 1];
+            // Remove old colors
+            tierColors.forEach(c => {
+                c.split(' ').forEach(cls => tierDisplay.classList.remove(cls));
+            });
+            // Add new color
+            const colorClasses = tierColors[tier - 1].split(' ');
+            colorClasses.forEach(cls => tierDisplay.classList.add(cls));
+
+            if (tier > 1) {
+                mainBox.classList.add('cascade-shake', 'border-pink-500');
+                mainBox.classList.remove('border-purple-900');
+            } else {
+                mainBox.classList.remove('cascade-shake', 'border-pink-500');
+                mainBox.classList.add('border-purple-900');
+            }
+        }
+
+        function addToLog(diceMath, effectText, isCascade = false, tier = 1) {
+            if (emptyMsg) emptyMsg.style.display = 'none';
+
+            const entry = document.createElement('div');
+            entry.className = `log-entry bg-gray-800 p-4 rounded-lg flex flex-col ${isCascade ? 'border-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.3)]' : 'border-purple-500'}`;
+            
+            const mathSpan = document.createElement('span');
+            mathSpan.className = `font-mono text-sm ${isCascade ? 'text-pink-400 font-bold' : 'text-purple-300'}`;
+            mathSpan.textContent = `[${tierNames[tier-1]}] Roll: ${diceMath}`;
+
+            const effectSpan = document.createElement('span');
+            effectSpan.className = 'text-gray-200 mt-1';
+            
+            // Highlight specific mechanic words
+            let stylizedText = effectText
+                .replace(/(\d+d\d+)/g, '<span class="text-red-400 font-bold">$1</span>') // Highlight dice
+                .replace(/(psychic|necrotic|force|acid|cold)/g, '<span class="text-green-400">$1</span>') // Highlight damage types
+                .replace(/(Blinded|Deafened|Frightened|Poisoned|Stunned|Paralyzed)/g, '<span class="text-yellow-400 font-semibold">$1</span>'); // Highlight conditions
+
+            effectSpan.innerHTML = stylizedText;
+
+            entry.appendChild(mathSpan);
+            entry.appendChild(effectSpan);
+            
+            historyLog.appendChild(entry);
+            
+            // Limit log size to 10
+            if (historyLog.children.length > 10) {
+                historyLog.removeChild(historyLog.firstChild);
+            }
+        }
+
+        async function executeRoll() {
+            if (isRolling) return;
+            isRolling = true;
+            rollBtn.disabled = true;
+            rollBtn.classList.add('opacity-50');
+            equationDisplay.innerHTML = `<span class="text-purple-300 animate-pulse">Channeling the Abyss...</span>`;
+
+            // Visual roll animation
+            die1El.classList.add('rolling');
+            die2El.classList.add('rolling');
+
+            // Wait a moment for suspense
+            await new Promise(r => setTimeout(r, 600));
+
+            die1El.classList.remove('rolling');
+            die2El.classList.remove('rolling');
+
+            const d1 = Math.floor(Math.random() * 10) + 1;
+            const d2 = Math.floor(Math.random() * 10) + 1;
+
+            die1El.textContent = d1;
+            die2El.textContent = d2;
+
+            const multiplier = d1 * d2;
+            equationDisplay.innerHTML = `${d1} <span class="text-gray-500 mx-2">x</span> ${d2} <span class="text-gray-500 mx-2">=</span> <span class="text-white font-bold text-3xl">${multiplier}</span>`;
+
+            // Check for Fizzle on Deep Tables
+            if (currentTier > 1 && (d1 === 1 || d2 === 1)) {
+                equationDisplay.innerHTML += ` <span class="text-red-500 text-sm ml-2">(FIZZLE)</span>`;
+                addToLog(`${d1} x ${d2} = ${multiplier}`, "The magic collapses violently! The attacker takes 2d6 psychic damage and the cascade ends.", false, currentTier);
+                
+                // Reset
+                currentTier = 1;
+                updateTierUI(currentTier);
+                isRolling = false;
+                rollBtn.disabled = false;
+                rollBtn.classList.remove('opacity-50');
+                return;
+            }
+
+            // Check for Cascade (Double 10)
+            if (d1 === 10 && d2 === 10) {
+                if (currentTier < 5) {
+                    addToLog(`10 x 10 = 100`, "CASCADE TRIGGERED! The fabric of reality tears. Rolling again deeper...", true, currentTier);
+                    currentTier++;
+                    updateTierUI(currentTier);
+                    
+                    // Flash screen
+                    const overlay = document.getElementById('cascadeOverlay');
+                    overlay.classList.remove('opacity-0');
+                    overlay.classList.add('opacity-30');
+                    setTimeout(() => overlay.classList.add('opacity-0'), 200);
+
+                    // Wait and auto-roll next tier
+                    setTimeout(() => {
+                        isRolling = false;
+                        executeRoll();
+                    }, 1200);
+                    return; // exit current thread
+                } else {
+                    equationDisplay.innerHTML += ` <span class="text-pink-400 text-sm ml-2 animate-pulse">(DIVINING OUTCOME...)</span>`;
+                    const effect = await generateEffectFromGemini(5, d1, d2, multiplier);
+                    equationDisplay.innerHTML = `${d1} <span class="text-gray-500 mx-2">x</span> ${d2} <span class="text-gray-500 mx-2">=</span> <span class="text-white font-bold text-3xl">${multiplier}</span>`;
+                    addToLog(`10 x 10 = 100`, effect, true, currentTier);
+                }
+            } else {
+                equationDisplay.innerHTML += ` <span class="text-pink-400 text-sm ml-2 animate-pulse">(DIVINING OUTCOME...)</span>`;
+                const effect = await generateEffectFromGemini(currentTier, d1, d2, multiplier);
+                equationDisplay.innerHTML = `${d1} <span class="text-gray-500 mx-2">x</span> ${d2} <span class="text-gray-500 mx-2">=</span> <span class="text-white font-bold text-3xl">${multiplier}</span>`;
+                addToLog(`${d1} x ${d2} = ${multiplier}`, effect, false, currentTier);
+            }
+
+            // Reset after non-cascade roll
+            currentTier = 1;
+            setTimeout(() => {
+                updateTierUI(currentTier);
+            }, 1000); // delay reset UI slightly for effect
+
+            isRolling = false;
+            rollBtn.disabled = false;
+            rollBtn.classList.remove('opacity-50');
+        }
+
+        rollBtn.addEventListener('click', executeRoll);
+        
+        missBtn.addEventListener('click', () => {
+            if (isRolling) return;
+            die1El.textContent = "-";
+            die2El.textContent = "-";
+            equationDisplay.innerHTML = `<span class="text-red-400">Connection Missed</span>`;
+            
+            // A missed attack breaks the circuit
+            addToLog("Missed Attack", "The abyssal circuit fails to close. You take 1d4 psychic damage from the feedback loop.", false, 1);
+            currentTier = 1;
+            updateTierUI(currentTier);
+        });
+
+    </script>
+</body>
+</html>
